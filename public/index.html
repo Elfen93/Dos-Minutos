@@ -252,6 +252,9 @@ h3{margin:8px 0 0;font:800 17px/1.2 var(--display)}
 #pag label{font:800 24px/1.1 var(--display)}
 #pag input{width:130px;text-align:center;font:800 28px/1 var(--display);padding:10px;border:1.5px solid rgba(255,255,255,.4);border-radius:12px;background:rgba(10,13,32,.6);color:var(--ink)}
 #login{display:flex;flex-direction:column;gap:12px}
+#rei-abrir{align-self:flex-start;border:1.5px solid var(--mover);color:var(--mover);background:none;border-radius:10px;padding:11px 16px}
+#rei-caja{display:flex;flex-direction:column;gap:12px;border:1.5px solid var(--mover);border-radius:14px;padding:14px}
+#rei-si{background:var(--mover)!important;border-color:var(--mover)!important;color:var(--night);font-weight:700}
 .botones{display:flex;gap:8px}
 #google{background:var(--ink);color:var(--night);border:0;border-radius:10px;padding:13px 16px;font-weight:700}
 .botones button,#salir{border:1.5px solid var(--ink);background:none;border-radius:10px;padding:11px 16px}
@@ -291,6 +294,15 @@ h3{margin:8px 0 0;font:800 17px/1.2 var(--display)}
   </form>
   <button id="salir" type="button" hidden>Cerrar sesión</button>
 </section>
+<section id="reinicio">
+  <button id="rei-abrir" type="button">Reiniciar progreso</button>
+  <div id="rei-caja" hidden>
+    <p><strong>¿Borrar todo el progreso?</strong></p>
+    <p class="nota">Se borran todas tus estrellas, la racha, lo desbloqueado en el cielo y el registro de días, en este móvil y en tu copia en la nube. Las metas se quedan. No se puede deshacer.</p>
+    <label class="check" for="rei-libros"><input id="rei-libros" type="checkbox">Borrar también mis libros y lo leído</label>
+    <div class="botones"><button id="rei-si" type="button">Sí, borrar</button><button id="rei-no" type="button">Cancelar</button></div>
+  </div>
+</section>
 <p id="sync"></p>
 </main>
 <div id="lector" hidden>
@@ -323,7 +335,7 @@ var REDUCE=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matc
 /* ---------- estado ---------- */
 function defCfg(){return {t:0,mini:2,perWeek:3,leer:{goal:20,cue:''},estudiar:{goal:60,cue:''},mover:{goal:30,cue:''}}}
 function normCfg(r){var c=defCfg();if(!r||typeof r!=='object')return c;
-  c.t=+r.t||0;c.mini=clamp(+r.mini||2,1,30);c.perWeek=clamp(+r.perWeek||3,1,7);
+  c.t=+r.t||0;c.mini=clamp(+r.mini||2,1,30);c.perWeek=clamp(+r.perWeek||3,1,7);c.resetAt=+r.resetAt||0;c.resetBooksAt=+r.resetBooksAt||0;
   ORDER.forEach(function(h){var x=r[h]||{};c[h].goal=clamp(+x.goal||c[h].goal,1,600);c[h].cue=typeof x.cue==='string'?x.cue.slice(0,60):''});
   return c}
 function normDay(r,key){if(!r||typeof r!=='object')return null;var d=typeof r.date==='string'?r.date:key;
@@ -927,13 +939,17 @@ function sync(){
   setSync('wait');
   Promise.all([sb.from('dm_config').select('data,t').maybeSingle(),sb.from('dm_days').select('date,leer,estudiar,mover,t').order('date',{ascending:false}).limit(1000),sb.from('dm_books').select('id,data,t').limit(1000)]).then(function(res){
     if(res[0].error||res[1].error){setSync('err');return}
-    var pushBooks=[];
+    var pushBooks=[],rc0=res[0].data&&res[0].data.data||{};
+    var ra=Math.max(cfg.resetAt||0,+rc0.resetAt||0),rb=Math.max(cfg.resetBooksAt||0,+rc0.resetBooksAt||0);
+    Object.keys(days).forEach(function(k){if((days[k].t||0)<ra)delete days[k]});
+    books=books.filter(function(b){if((b.t||0)<rb){dropFile(b.id);return false}return true});
     if(!res[2].error){var byId={};books.forEach(function(b){byId[b.id]=b});var rs={};
-      (res[2].data||[]).forEach(function(row){var r=row.data;if(!r||!r.title)return;r.id=row.id;r.t=+row.t||0;rs[r.id]=1;var l=byId[r.id];if(!l)books.push(r);else if(r.t>l.t)books[books.indexOf(l)]=r;else if(l.t>r.t)pushBooks.push(l)});
+      (res[2].data||[]).forEach(function(row){var r=row.data;if(!r||!r.title)return;r.id=row.id;r.t=+row.t||0;if(r.t<rb)return;rs[r.id]=1;var l=byId[r.id];if(!l)books.push(r);else if(r.t>l.t)books[books.indexOf(l)]=r;else if(l.t>r.t)pushBooks.push(l)});
       books.forEach(function(b){if(!rs[b.id])pushBooks.push(b)});saveBooks()}
     var rc=res[0].data,pushCfg=false,pushDays=[],seen={},rows=res[1].data||[],oldest='9999';
     if(rc){var n=normCfg(Object.assign({},rc.data,{t:+rc.t||0}));if(n.t>cfg.t)cfg=n;else if(cfg.t>n.t)pushCfg=true}else if(cfg.t>0)pushCfg=true;
-    rows.forEach(function(row){var r=normDay({date:row.date,t:+row.t||0,leer:row.leer,estudiar:row.estudiar,mover:row.mover},row.date);if(!r)return;
+    cfg.resetAt=ra;cfg.resetBooksAt=rb;
+    rows.forEach(function(row){var r=normDay({date:row.date,t:+row.t||0,leer:row.leer,estudiar:row.estudiar,mover:row.mover},row.date);if(!r||r.t<ra)return;
       seen[r.date]=1;if(r.date<oldest)oldest=r.date;var l=days[r.date];if(!l||r.t>l.t)days[r.date]=r;else if(l.t>r.t)pushDays.push(r.date)});
     Object.keys(days).forEach(function(k){if(!seen[k]&&days[k].t>0&&(rows.length<1000||k>oldest))pushDays.push(k)});
     saveLocal();setSync('ok');
@@ -943,6 +959,20 @@ function sync(){
     fillSettings();renderAll(true);lastKey=stateKey();
   },function(){setSync('err')});
 }
+function resetAll(withBooks){
+  var now=Date.now();
+  if(rd){try{rd.book.destroy()}catch(e){}rd=null;$('lec-view').textContent='';$('lector').hidden=true}
+  run=null;lsDel('dm.run');askPage=false;skip=0;days={};stars=[];flyers=[];prev=null;
+  cfg.resetAt=now;
+  if(withBooks){books.forEach(function(b){dropFile(b.id)});books=[];saveBooks();cfg.resetBooksAt=now;$('r-lista').textContent='';$('r-estado').textContent=''}
+  saveCfg();
+  if(sb&&uid){var id=uid;chain=chain.then(function(){return sb.from('dm_days').delete().eq('user_id',id)}).then(function(r){
+      if(r&&r.error)throw r.error;return withBooks?sb.from('dm_books').delete().eq('user_id',id):null}).then(function(r){setSync(r&&r.error?'err':'ok')},function(){setSync('err')})}
+  fillSettings();renderAll(true);lastKey=stateKey();
+}
+$('rei-abrir').addEventListener('click',function(){$('rei-caja').hidden=false;$('rei-abrir').hidden=true;$('rei-libros').checked=false});
+$('rei-no').addEventListener('click',function(){$('rei-caja').hidden=true;$('rei-abrir').hidden=false});
+$('rei-si').addEventListener('click',function(){resetAll($('rei-libros').checked);$('rei-caja').hidden=true;$('rei-abrir').hidden=false;vista(false);toast('Progreso reiniciado')});
 function cuenta(session){
   var on=!!(session&&session.user);
   $('login').hidden=on;$('google').hidden=on;$('salir').hidden=!on;
