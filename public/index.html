@@ -160,8 +160,8 @@ main section{display:flex;flex-direction:column;gap:12px}
 #sync{font-size:13px;color:var(--muted)}
 #login{display:flex;flex-direction:column;gap:12px}
 .botones{display:flex;gap:8px}
+#google{background:var(--ink);color:var(--night);border:0;border-radius:10px;padding:13px 16px;font-weight:700}
 .botones button,#salir{border:1.5px solid var(--ink);background:none;border-radius:10px;padding:11px 16px}
-#entrar{background:var(--ink)!important;color:var(--night)}
 #salir{align-self:flex-start}
 </style>
 <details id="ajustes">
@@ -190,6 +190,7 @@ main section{display:flex;flex-direction:column;gap:12px}
 <section id="cuenta">
   <h2>Cuenta</h2>
   <p id="cuenta-estado" class="nota">Sin cuenta, las estrellas se guardan solo en este móvil.</p>
+  <button id="google" type="button">Entrar con Google</button>
   <form id="login">
     <label class="campo" for="email">Correo<input id="email" type="email" autocomplete="email" required></label>
     <label class="campo" for="clave">Contraseña<input id="clave" type="password" autocomplete="current-password" minlength="6" required></label>
@@ -598,7 +599,7 @@ function sync(){
 }
 function cuenta(session){
   var on=!!(session&&session.user);
-  $('login').hidden=on;$('salir').hidden=!on;
+  $('login').hidden=on;$('google').hidden=on;$('salir').hidden=!on;
   $('cuenta-estado').textContent=on?'Sesión iniciada: '+(session.user.email||''):'Sin cuenta, las estrellas se guardan solo en este móvil.';
 }
 function aviso(t){$('cuenta-estado').textContent=t}
@@ -623,6 +624,10 @@ function initCloud(){
       if(r.error)aviso('No se pudo crear la cuenta: '+r.error.message);
       else if(!r.data.session)aviso('Te hemos enviado un correo. Abre el enlace para confirmar y después entra aquí.');
     },function(){aviso('No hay conexión. Prueba otra vez.')});
+  });
+  $('google').addEventListener('click',function(){
+    aviso('Abriendo Google…');
+    sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}).then(function(r){if(r.error)aviso('No se pudo abrir Google: '+r.error.message)},function(){aviso('No hay conexión. Prueba otra vez.')});
   });
   $('salir').addEventListener('click',function(){sb.auth.signOut()});
   window.addEventListener('online',sync);
