@@ -218,9 +218,17 @@ h3{margin:8px 0 0;font:800 17px/1.2 var(--display)}
 .lista li a{color:var(--muted);font-size:13px}
 .archivo{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
 .archivo input{font-size:14px;color:var(--muted);max-width:100%}
-#lector{--lb:#0B0E22;--lt:#EDE7D5;--lm:#8E93B5;position:fixed;inset:0;z-index:20;background:var(--lb);color:var(--lt);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-#lector.sepia{--lb:#F3E9D2;--lt:#3B2F1E;--lm:#8A7A5E}
-#lector.claro{--lb:#FBFBF8;--lt:#1B1B1B;--lm:#777}
+#lector{--lb:#F2E8D3;--lt:#2C241A;--lm:#8B7B62;position:fixed;inset:0;z-index:20;background:var(--lb);color:var(--lt);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#lector.papel{background-image:radial-gradient(ellipse at 50% 45%,rgba(255,250,235,.55),rgba(255,250,235,0) 62%),linear-gradient(90deg,rgba(90,62,25,.13),rgba(90,62,25,0) 7%,rgba(90,62,25,0) 93%,rgba(90,62,25,.13)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .16 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+#lector.blanco{--lb:#FAF9F5;--lt:#1F1F1F;--lm:#7A7A7A}
+#lector.noche{--lb:#0B0E22;--lt:#DDD6C4;--lm:#8E93B5}
+#lector.ambar{--lb:#14100A;--lt:#E2C89A;--lm:#8C7650}
+#lector,#lec-view iframe{color-scheme:light}
+#lec-view iframe{background:transparent}
+#lec-view{transition:opacity .16s}
+#lec-view.pasa{opacity:.25}
+#lec-luz{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:30}
+.hoja input[type=range]{flex:1;min-width:120px;accent-color:var(--lt)}
 .lec-top,.lec-pie{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--lm);font-variant-numeric:tabular-nums}
 .lec-top button,.hoja button{border:1px solid var(--lm);background:none;border-radius:99px;padding:7px 12px;font-size:14px;color:var(--lt);flex:none}
 #lec-cap{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
@@ -228,7 +236,7 @@ h3{margin:8px 0 0;font:800 17px/1.2 var(--display)}
 #lec-info{text-align:center}
 #lec-rango{width:100%;accent-color:var(--lt);margin:0}
 #lec-area{position:relative;flex:1;min-height:0}
-#lec-view{position:absolute;inset:0 18px}
+#lec-view{position:absolute;inset:6px 24px 2px}
 #lec-prev,#lec-next{position:absolute;top:0;bottom:0;width:24%;background:none;border:0;padding:0}
 #lec-prev{left:0}#lec-next{right:0}
 .hoja{position:absolute;left:10px;right:10px;top:54px;max-height:70%;overflow:auto;z-index:2;background:var(--lb);color:var(--lt);border:1px solid var(--lm);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
@@ -291,10 +299,13 @@ h3{margin:8px 0 0;font:800 17px/1.2 var(--display)}
     <div id="lec-indice" class="hoja" hidden><ul id="lec-toc"></ul></div>
     <div id="lec-ajustes" class="hoja" hidden>
       <div class="fila2"><span>Letra</span><button id="lec-menos" type="button" aria-label="Letra más pequeña">A−</button><button id="lec-mas" type="button" aria-label="Letra más grande">A+</button></div>
-      <div class="fila2"><span>Fondo</span><button type="button" data-tema="noche">Noche</button><button type="button" data-tema="sepia">Sepia</button><button type="button" data-tema="claro">Claro</button></div>
+      <div class="fila2"><span>Tipo</span><button type="button" data-tipo="libro">De libro</button><button type="button" data-tipo="clasica">Clásica</button><button type="button" data-tipo="simple">Sin remates</button></div>
+      <div class="fila2"><span>Hoja</span><button type="button" data-tema="papel">Papel</button><button type="button" data-tema="blanco">Blanca</button><button type="button" data-tema="noche">Noche</button><button type="button" data-tema="ambar">Noche cálida</button></div>
+      <div class="fila2"><label for="lec-brillo">Brillo</label><input id="lec-brillo" type="range" min="40" max="100" value="100"></div>
       <div class="fila2"><span>Texto</span><button type="button" data-just="1">Justificado</button><button type="button" data-just="0">A la izquierda</button></div>
     </div>
   </div>
+  <div id="lec-luz"></div>
   <div class="lec-pie"><input id="lec-rango" type="range" min="0" max="1000" value="0" aria-label="Posición en el libro" disabled><span id="lec-info"></span></div>
 </div>
 
@@ -539,28 +550,33 @@ function lecInfo(){if(!rd)return;var b=rd.b,p=[];
   if(b.pct!=null)p.push(Math.round(b.pct)+' %');
   if(run&&run.h==='leer')p.push(fmt(elapsed())+(st(run.day,'leer')>0?' ★':''));
   $('lec-info').textContent=p.join('  ·  ')}
-var TEMAS={noche:{bg:'#0B0E22',fg:'#EDE7D5',a:'#8FE3D2'},sepia:{bg:'#F3E9D2',fg:'#3B2F1E',a:'#7A4B12'},claro:{bg:'#FBFBF8',fg:'#1B1B1B',a:'#1B4FA0'}};
-function estilo(){if(!rd)return;var t=TEMAS[rd.tema]||TEMAS.noche,i=' !important';
-  $('lector').className=rd.tema==='noche'?'':rd.tema;
-  rd.r.themes.default({'html':{'background':t.bg+i},'body':{'color':t.fg+i,'background':t.bg+i,'font-family':'Georgia, "Times New Roman", serif'+i,'line-height':'1.62'+i,'padding':'0 2px'+i},
-    'p, div, span, li, blockquote':{'color':t.fg+i,'line-height':'1.62'+i},'p':{'text-align':(rd.just?'justify':'left')+i,'-webkit-hyphens':'auto','hyphens':'auto','margin':'0 0 .75em'+i},
-    'h1, h2, h3, h4, h5':{'color':t.fg+i,'text-align':'left'+i,'line-height':'1.25'+i,'hyphens':'none'},'a':{'color':t.a+i},'img':{'max-width':'100%'+i,'height':'auto'+i}});
+var TEMAS={papel:{fg:'#2C241A',a:'#7A4B12'},blanco:{fg:'#1F1F1F',a:'#1B4FA0'},noche:{fg:'#DDD6C4',a:'#8FE3D2'},ambar:{fg:'#E2C89A',a:'#F0B45A'}};
+var TIPOS={libro:'Literata, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',clasica:'Georgia, "Times New Roman", serif',simple:'"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif'};
+function estilo(){if(!rd)return;if(!TEMAS[rd.tema])rd.tema='papel';var t=TEMAS[rd.tema],i=' !important',f=(TIPOS[rd.tipo]||TIPOS.libro)+i;
+  $('lector').className=rd.tema;$('lec-luz').style.opacity=String(1-rd.luz/100);$('lec-brillo').value=rd.luz;
+  rd.r.themes.default({'html':{'background':'transparent'+i},'body':{'color':t.fg+i,'background':'transparent'+i,'font-family':f,'line-height':'1.68'+i,'padding':'0 2px'+i,'text-rendering':'optimizeLegibility','-webkit-font-smoothing':'antialiased','font-kerning':'normal'},
+    'p, div, span, li, blockquote, td':{'color':t.fg+i,'background':'transparent'+i,'font-family':f,'line-height':'1.68'+i},
+    'p':{'text-align':(rd.just?'justify':'left')+i,'-webkit-hyphens':'auto','hyphens':'auto','margin':'0'+i,'text-indent':'1.4em'+i,'orphans':'2','widows':'2'},
+    'h1 + p, h2 + p, h3 + p, h4 + p, hr + p':{'text-indent':'0'+i},
+    'h1, h2, h3, h4, h5':{'color':t.fg+i,'font-family':f,'text-align':'center'+i,'line-height':'1.3'+i,'hyphens':'none','font-weight':'600'+i,'margin':'1.6em 0 1em'+i,'letter-spacing':'.01em'},
+    'a':{'color':t.a+i},'img':{'max-width':'100%'+i,'height':'auto'+i},'hr':{'border':'0'+i,'border-top':'1px solid '+t.fg+i,'opacity':'.25','margin':'1.4em 25%'+i}});
   rd.r.themes.fontSize(rd.fs+'%')}
+function paso(d){if(!rd)return;var v=$('lec-view');v.classList.add('pasa');setTimeout(function(){v.classList.remove('pasa')},170);if(d>0)rd.r.next();else rd.r.prev()}
 function flatToc(items,d,out){(items||[]).forEach(function(it){out.push({label:(it.label||'').trim(),href:it.href,d:d});flatToc(it.subitems,d+1,out)});return out}
 function hbase(h){return String(h||'').split('#')[0].replace(/^\.\//,'').split('/').pop()}
 function swipe(el,doc){var x0=null,y0=0;(doc||el).addEventListener('touchstart',function(e){var t=e.changedTouches[0];x0=t.clientX;y0=t.clientY},{passive:true});
   (doc||el).addEventListener('touchend',function(e){if(x0===null||!rd)return;var t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
-    if(Math.abs(dx)>45&&Math.abs(dy)<70){if(e.cancelable)e.preventDefault();if(dx<0)rd.r.next();else rd.r.prev()}})}
+    if(Math.abs(dx)>45&&Math.abs(dy)<70){if(e.cancelable)e.preventDefault();paso(dx<0?1:-1)}})}
 function hojas(id){['lec-indice','lec-ajustes'].forEach(function(k){$(k).hidden=k!==id||!$(k).hidden})}
 function openReader(b){
   $('lector').hidden=false;$('lec-info').textContent='Abriendo…';$('lec-view').textContent='';
   loadLibs().then(function(){return fileGet(b.id)}).then(function(buf){
     if(!buf)throw new Error('nofile');
     var book=window.ePub(buf),r=book.renderTo('lec-view',{width:'100%',height:'100%',flow:'paginated',spread:'none'});
-    rd={b:b,book:book,r:r,fs:+lsGet('dm.fs')||115,tema:lsGet('dm.tema')||'noche',just:lsGet('dm.just')!==false,last:Date.now(),toc:[],caps:{},total:0,page:0};
+    rd={b:b,book:book,r:r,fs:+lsGet('dm.fs')||118,tema:lsGet('dm.tema2')||'papel',tipo:lsGet('dm.tipo')||'libro',luz:+lsGet('dm.luz')||100,just:lsGet('dm.just')!==false,last:Date.now(),toc:[],caps:{},total:0,page:0};
     $('lec-cap').textContent=b.title;$('lec-rango').disabled=true;$('lec-rango').value=0;$('lec-toc').textContent='';hojas('');
     estilo();
-    r.hooks.content.register(function(c){try{swipe(null,c.document)}catch(e){}});
+    r.hooks.content.register(function(c){try{swipe(null,c.document);var l=c.document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap';c.document.head.appendChild(l)}catch(e){}});
     function where(loc){
       if(!rd||rd.book!==book||!loc||!loc.start)return;
       var ready=book.locations&&book.locations.length()>0,pct;
@@ -600,14 +616,15 @@ function closeReader(){
   renderAll();
 }
 $('lec-x').addEventListener('click',closeReader);
-$('lec-next').addEventListener('click',function(){if(!rd)return;if(!$('lec-indice').hidden||!$('lec-ajustes').hidden)return hojas('');rd.r.next()});
-$('lec-prev').addEventListener('click',function(){if(!rd)return;if(!$('lec-indice').hidden||!$('lec-ajustes').hidden)return hojas('');rd.r.prev()});
+$('lec-next').addEventListener('click',function(){if(!rd)return;if(!$('lec-indice').hidden||!$('lec-ajustes').hidden)return hojas('');paso(1)});
+$('lec-prev').addEventListener('click',function(){if(!rd)return;if(!$('lec-indice').hidden||!$('lec-ajustes').hidden)return hojas('');paso(-1)});
 function fontStep(d){if(!rd)return;rd.fs=Math.max(80,Math.min(220,rd.fs+d));lsSet('dm.fs',rd.fs);rd.r.themes.fontSize(rd.fs+'%')}
 $('lec-ind').addEventListener('click',function(){hojas('lec-indice');if(rd&&rd.cap)Array.prototype.forEach.call($('lec-toc').querySelectorAll('button'),function(x){x.classList.toggle('aqui',x.textContent===rd.cap)})});
 $('lec-aa').addEventListener('click',function(){hojas('lec-ajustes')});
-$('lec-ajustes').addEventListener('click',function(e){var t=e.target;if(!rd||!t.dataset)return;if(t.dataset.tema){rd.tema=t.dataset.tema;lsSet('dm.tema',rd.tema);estilo()}if(t.dataset.just){rd.just=t.dataset.just==='1';lsSet('dm.just',rd.just);estilo()}});
+$('lec-ajustes').addEventListener('click',function(e){var t=e.target;if(!rd||!t.dataset)return;if(t.dataset.tema){rd.tema=t.dataset.tema;lsSet('dm.tema2',rd.tema);estilo()}if(t.dataset.tipo){rd.tipo=t.dataset.tipo;lsSet('dm.tipo',rd.tipo);estilo()}if(t.dataset.just){rd.just=t.dataset.just==='1';lsSet('dm.just',rd.just);estilo()}});
 $('lec-rango').addEventListener('change',function(){if(!rd||!rd.book.locations.length())return;var c=rd.book.locations.cfiFromPercentage(this.value/1000);this.blur();if(c)rd.r.display(c)});
 swipe($('lec-prev'));swipe($('lec-next'));
+$('lec-brillo').addEventListener('input',function(){if(!rd)return;rd.luz=+this.value;lsSet('dm.luz',rd.luz);$('lec-luz').style.opacity=String(1-rd.luz/100)});
 $('lec-mas').addEventListener('click',function(){fontStep(10)});$('lec-menos').addEventListener('click',function(){fontStep(-10)});
 document.addEventListener('keyup',function(e){if(!rd)return;if(e.key==='ArrowRight')rd.r.next();if(e.key==='ArrowLeft')rd.r.prev()});
 $('l-leer').addEventListener('click',function(){var b=curBook();if(!b)return;if(hasFile[b.id]){startLeer();openReader(b)}else fetchAndRead(b)});
