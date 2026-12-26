@@ -225,8 +225,11 @@ h3{margin:8px 0 0;font:800 17px/1.2 var(--display)}
 #lector.ambar{--lb:#14100A;--lt:#E2C89A;--lm:#8C7650}
 #lector,#lec-view iframe{color-scheme:light}
 #lec-view iframe{background:transparent}
-#lec-view{transition:opacity .16s}
-#lec-view.pasa{opacity:.25}
+#lec-area{perspective:2400px;perspective-origin:30% 50%;overflow:hidden}
+#lec-view{transform-origin:left center;backface-visibility:hidden;will-change:transform}
+#lec-sombra{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(to right,rgba(35,22,6,.34),rgba(35,22,6,.1) 22%,rgba(35,22,6,0) 60%)}
+#lec-sombra.barre{animation:barre .34s ease-out}
+@keyframes barre{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(-18%)}}
 #lec-luz{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:30}
 .hoja input[type=range]{flex:1;min-width:120px;accent-color:var(--lt)}
 .lec-top,.lec-pie{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--lm);font-variant-numeric:tabular-nums}
@@ -307,12 +310,13 @@ h3{margin:8px 0 0;font:800 17px/1.2 var(--display)}
 </main>
 <div id="lector" hidden>
   <div class="lec-top"><button id="lec-x" type="button">Cerrar</button><span id="lec-cap"></span><button id="lec-ind" type="button">Índice</button><button id="lec-aa" type="button" aria-label="Letra y color">Aa</button></div>
-  <div id="lec-area"><div id="lec-view"></div><button id="lec-prev" type="button" aria-label="Página anterior"></button><button id="lec-next" type="button" aria-label="Página siguiente"></button>
+  <div id="lec-area"><div id="lec-view"></div><div id="lec-sombra"></div><button id="lec-prev" type="button" aria-label="Página anterior"></button><button id="lec-next" type="button" aria-label="Página siguiente"></button>
     <div id="lec-indice" class="hoja" hidden><ul id="lec-toc"></ul></div>
     <div id="lec-ajustes" class="hoja" hidden>
       <div class="fila2"><span>Letra</span><button id="lec-menos" type="button" aria-label="Letra más pequeña">A−</button><button id="lec-mas" type="button" aria-label="Letra más grande">A+</button></div>
       <div class="fila2"><span>Tipo</span><button type="button" data-tipo="libro">De libro</button><button type="button" data-tipo="clasica">Clásica</button><button type="button" data-tipo="simple">Sin remates</button></div>
       <div class="fila2"><span>Hoja</span><button type="button" data-tema="papel">Papel</button><button type="button" data-tema="blanco">Blanca</button><button type="button" data-tema="noche">Noche</button><button type="button" data-tema="ambar">Noche cálida</button></div>
+      <div class="fila2"><span>Pasar página</span><button type="button" data-anim="1">Como una hoja</button><button type="button" data-anim="0">Sin animación</button></div>
       <div class="fila2"><label for="lec-brillo">Brillo</label><input id="lec-brillo" type="range" min="40" max="100" value="100"></div>
       <div class="fila2"><span>Texto</span><button type="button" data-just="1">Justificado</button><button type="button" data-just="0">A la izquierda</button></div>
     </div>
@@ -546,7 +550,7 @@ function idb(){return new Promise(function(res,rej){var r=indexedDB.open('dm-fil
 function fileOp(mode,fn){return idb().then(function(d){return new Promise(function(res,rej){var tx=d.transaction('epub',mode),rq=fn(tx.objectStore('epub'));tx.oncomplete=function(){res(rq.result)};tx.onerror=tx.onabort=function(){rej(tx.error)}})})}
 function fileGet(id){return fileOp('readonly',function(s){return s.get(id)})}
 function filePut(id,buf){return fileOp('readwrite',function(s){return s.put(buf,id)}).then(function(){hasFile[id]=1})}
-function dropFile(id){delete hasFile[id];fileOp('readwrite',function(s){s.delete(id+':loc');return s.delete(id)}).catch(function(){})}
+function dropFile(id){delete hasFile[id];fileOp('readwrite',function(s){s.delete(id+':loc');s.delete(id+':loc7');return s.delete(id)}).catch(function(){})}
 try{fileOp('readonly',function(s){return s.getAllKeys()}).then(function(ks){(ks||[]).forEach(function(k){hasFile[k]=1});renderAll(true)}).catch(function(){})}catch(e){}
 function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=function(){rej(new Error('lib'))};document.head.appendChild(s)})}
 function loadLibs(){return libs||(libs=loadScript('jszip.min.js').then(function(){return loadScript('epub.min.js')}).catch(function(e){libs=null;throw e}))}
@@ -573,7 +577,25 @@ function estilo(){if(!rd)return;if(!TEMAS[rd.tema])rd.tema='papel';var t=TEMAS[r
     'h1, h2, h3, h4, h5':{'color':t.fg+i,'font-family':f,'text-align':'center'+i,'line-height':'1.3'+i,'hyphens':'none','font-weight':'600'+i,'margin':'1.6em 0 1em'+i,'letter-spacing':'.01em'},
     'a':{'color':t.a+i},'img':{'max-width':'100%'+i,'height':'auto'+i},'hr':{'border':'0'+i,'border-top':'1px solid '+t.fg+i,'opacity':'.25','margin':'1.4em 25%'+i}});
   rd.r.themes.fontSize(rd.fs+'%')}
-function paso(d){if(!rd)return;var v=$('lec-view');v.classList.add('pasa');setTimeout(function(){v.classList.remove('pasa')},170);if(d>0)rd.r.next();else rd.r.prev()}
+var girando=false;
+function paso(d){
+  if(!rd||girando)return;var v=$('lec-view'),r=rd.r,sh=$('lec-sombra');
+  if(REDUCE||!rd.anim){if(d>0)r.next();else r.prev();return}
+  girando=true;
+  var limpio=function(){v.style.transition='none';v.style.transform='';v.style.filter='';v.style.opacity=''};
+  var libre=setTimeout(function(){limpio();girando=false},1800);
+  var fin=function(){clearTimeout(libre);limpio();girando=false;try{void v.offsetWidth;r.reportLocation()}catch(e){}};
+  if(d>0){
+    v.style.transition='transform .26s cubic-bezier(.45,0,.9,.55),filter .26s linear';v.style.transform='rotateY(-89deg)';v.style.filter='brightness(.7)';
+    setTimeout(function(){v.style.transition='none';v.style.opacity='0';v.style.transform='';v.style.filter='';
+      Promise.resolve(r.next()).catch(function(){}).then(function(){fin();sh.className='';void sh.offsetWidth;sh.className='barre'})},260);
+  }else{
+    v.style.transition='none';v.style.opacity='0';
+    Promise.resolve(r.prev()).catch(function(){}).then(function(){
+      v.style.transform='rotateY(-89deg)';v.style.filter='brightness(.7)';v.style.opacity='';void v.offsetWidth;
+      v.style.transition='transform .3s cubic-bezier(.1,.55,.4,1),filter .3s linear';v.style.transform='rotateY(0deg)';v.style.filter='brightness(1)';setTimeout(fin,310)});
+  }
+}
 function flatToc(items,d,out){(items||[]).forEach(function(it){out.push({label:(it.label||'').trim(),href:it.href,d:d});flatToc(it.subitems,d+1,out)});return out}
 function hbase(h){return String(h||'').split('#')[0].replace(/^\.\//,'').split('/').pop()}
 function swipe(el,doc){var x0=null,y0=0;(doc||el).addEventListener('touchstart',function(e){var t=e.changedTouches[0];x0=t.clientX;y0=t.clientY},{passive:true});
@@ -585,7 +607,7 @@ function openReader(b){
   loadLibs().then(function(){return fileGet(b.id)}).then(function(buf){
     if(!buf)throw new Error('nofile');
     var book=window.ePub(buf),r=book.renderTo('lec-view',{width:'100%',height:'100%',flow:'paginated',spread:'none'});
-    rd={b:b,book:book,r:r,fs:+lsGet('dm.fs')||118,tema:lsGet('dm.tema2')||'papel',tipo:lsGet('dm.tipo')||'libro',luz:+lsGet('dm.luz')||100,just:lsGet('dm.just')!==false,last:Date.now(),toc:[],caps:{},total:0,page:0};
+    rd={b:b,book:book,r:r,fs:+lsGet('dm.fs')||118,tema:lsGet('dm.tema2')||'papel',tipo:lsGet('dm.tipo')||'libro',luz:+lsGet('dm.luz')||100,anim:lsGet('dm.anim')!==false,just:lsGet('dm.just')!==false,last:Date.now(),toc:[],caps:{},total:0,page:0};
     $('lec-cap').textContent=b.title;$('lec-rango').disabled=true;$('lec-rango').value=0;$('lec-toc').textContent='';hojas('');
     estilo();
     r.hooks.content.register(function(c){try{swipe(null,c.document);var l=c.document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap';c.document.head.appendChild(l)}catch(e){}});
@@ -611,9 +633,9 @@ function openReader(b){
       var start=b.cfi;
       if(!start&&b.src&&b.src.k==='pg'){var f=rd.toc.filter(function(it){return it.label&&!/gutenberg|license|licencia/i.test(it.label)})[0];if(f)start=f.href}
       return r.display(start||undefined);
-    }).then(function(){lecInfo();return fileGet(b.id+':loc').catch(function(){return null})}).then(function(saved){
+    }).then(function(){lecInfo();return fileGet(b.id+':loc7').catch(function(){return null})}).then(function(saved){
       if(saved){try{book.locations.load(saved);return}catch(e){}}
-      return book.ready.then(function(){return book.locations.generate(1200)}).then(function(){try{filePut(b.id+':loc',book.locations.save()).catch(function(){})}catch(e){}});
+      return book.ready.then(function(){return book.locations.generate(700)}).then(function(){try{filePut(b.id+':loc7',book.locations.save()).catch(function(){})}catch(e){}});
     }).then(function(){
       if(!rd||rd.book!==book)return;$('lec-rango').disabled=false;where(r.currentLocation())});
   }).catch(function(e){
@@ -633,7 +655,7 @@ $('lec-prev').addEventListener('click',function(){if(!rd)return;if(!$('lec-indic
 function fontStep(d){if(!rd)return;rd.fs=Math.max(80,Math.min(220,rd.fs+d));lsSet('dm.fs',rd.fs);rd.r.themes.fontSize(rd.fs+'%')}
 $('lec-ind').addEventListener('click',function(){hojas('lec-indice');if(rd&&rd.cap)Array.prototype.forEach.call($('lec-toc').querySelectorAll('button'),function(x){x.classList.toggle('aqui',x.textContent===rd.cap)})});
 $('lec-aa').addEventListener('click',function(){hojas('lec-ajustes')});
-$('lec-ajustes').addEventListener('click',function(e){var t=e.target;if(!rd||!t.dataset)return;if(t.dataset.tema){rd.tema=t.dataset.tema;lsSet('dm.tema2',rd.tema);estilo()}if(t.dataset.tipo){rd.tipo=t.dataset.tipo;lsSet('dm.tipo',rd.tipo);estilo()}if(t.dataset.just){rd.just=t.dataset.just==='1';lsSet('dm.just',rd.just);estilo()}});
+$('lec-ajustes').addEventListener('click',function(e){var t=e.target;if(!rd||!t.dataset)return;if(t.dataset.tema){rd.tema=t.dataset.tema;lsSet('dm.tema2',rd.tema);estilo()}if(t.dataset.tipo){rd.tipo=t.dataset.tipo;lsSet('dm.tipo',rd.tipo);estilo()}if(t.dataset.anim){rd.anim=t.dataset.anim==='1';lsSet('dm.anim',rd.anim)}if(t.dataset.just){rd.just=t.dataset.just==='1';lsSet('dm.just',rd.just);estilo()}});
 $('lec-rango').addEventListener('change',function(){if(!rd||!rd.book.locations.length())return;var c=rd.book.locations.cfiFromPercentage(this.value/1000);this.blur();if(c)rd.r.display(c)});
 swipe($('lec-prev'));swipe($('lec-next'));
 $('lec-brillo').addEventListener('input',function(){if(!rd)return;rd.luz=+this.value;lsSet('dm.luz',rd.luz);$('lec-luz').style.opacity=String(1-rd.luz/100)});
