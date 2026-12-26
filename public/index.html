@@ -307,6 +307,7 @@ h3{margin:8px 0 0;font:800 17px/1.2 var(--display)}
   </div>
 </section>
 <p id="sync"></p>
+<p id="diag" class="nota" hidden></p>
 </main>
 <div id="lector" hidden>
   <div class="lec-top"><button id="lec-x" type="button">Cerrar</button><span id="lec-cap"></span><button id="lec-ind" type="button">Índice</button><button id="lec-aa" type="button" aria-label="Letra y color">Aa</button></div>
@@ -952,7 +953,10 @@ function draw(){
   cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
 }
 var lastT=0;
-function frame(ts){var dt=Math.min(.05,(ts-lastT)/1000||0);lastT=ts;clock+=dt;step(dt);draw();requestAnimationFrame(frame)}
+function frame(ts){var dt=Math.min(.05,(ts-lastT)/1000||0);lastT=ts;clock+=dt;
+  try{step(dt);draw()}catch(e){try{cx.setTransform(Math.min(2,window.devicePixelRatio||1),0,0,Math.min(2,window.devicePixelRatio||1),0,0);cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}catch(x){}
+    var d=$('diag');if(d&&d.hidden){d.hidden=false;d.textContent='Aviso técnico (cópialo y pásaselo a Claude): '+String(e&&e.message||e)+' · '+String(e&&e.stack||'').split('\n').slice(0,3).join(' | ').slice(0,300)}}
+  requestAnimationFrame(frame)}
 window.addEventListener('resize',size);
 
 /* ---------- nube (Supabase) ---------- */
