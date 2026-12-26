@@ -47,7 +47,7 @@ button{cursor:pointer}
 #eyebrow{font-size:15px;color:var(--muted)}
 #titular{font:800 clamp(30px,9.4vw,40px)/1 var(--display);letter-spacing:-.02em;text-wrap:balance}
 #reloj{font:800 clamp(60px,21vw,84px)/.9 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-#sub{font-size:15px;color:var(--muted)}
+#sub{font-size:15px;color:var(--muted);overflow-wrap:anywhere}
 #barra{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
 #barra i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--fire),#FFD27A);border-radius:4px;transition:width .4s linear}
 #barra b{position:absolute;top:0;bottom:0;width:2px;background:var(--night)}
@@ -77,6 +77,11 @@ button{cursor:pointer}
     <p id="sub" hidden></p>
     <button id="ir" type="button">Encender</button>
     <button id="otra" type="button">Otra cosa</button>
+    <form id="pag" hidden>
+      <label for="pag-n">¿En qué página vas?</label>
+      <input id="pag-n" type="number" min="0" inputmode="numeric">
+      <div class="botones"><button type="submit" class="pri">Guardar</button><button id="pag-no" type="button">Ahora no</button></div>
+    </form>
     <ul id="slots" hidden></ul>
   </section>
 </div>
@@ -97,6 +102,37 @@ main section{display:flex;flex-direction:column;gap:12px}
 </style>
 <main id="panel" hidden>
 <button id="volver" type="button" style="align-self:flex-start">Volver al cielo</button>
+<section id="lectura">
+  <h2>Lectura</h2>
+  <div id="libro" hidden style="display:flex;flex-direction:column;gap:12px">
+    <div><p id="l-tit" class="ltit"></p><p id="l-aut" class="nota"></p></div>
+    <div class="lbar"><i id="l-bar"></i></div>
+    <form id="l-form" class="linea"><label for="l-pag">Voy por la página</label><input id="l-pag" type="number" min="0" inputmode="numeric"><span id="l-de" class="nota"></span><button type="submit">Guardar</button></form>
+    <div class="botones"><button id="l-fin" type="button" class="pri">Lo he terminado</button><button id="l-dejar" type="button">Dejarlo</button></div>
+  </div>
+  <div id="valorar" hidden style="display:flex;flex-direction:column;gap:10px">
+    <p id="v-txt" class="ltit"></p>
+    <div id="v-stars" class="botones"></div>
+  </div>
+  <form id="nuevo" hidden>
+    <p class="nota">¿Qué estás leyendo? Escribe el título y busca, o rellénalo a mano.</p>
+    <label class="campo" for="n-tit">Título<input id="n-tit" type="text" maxlength="140" required></label>
+    <label class="campo" for="n-aut">Autor<input id="n-aut" type="text" maxlength="100"></label>
+    <label class="campo" for="n-pag">Páginas<input id="n-pag" type="number" min="1" max="20000" inputmode="numeric"></label>
+    <div class="botones"><button id="n-buscar" type="button">Buscar datos</button><button type="submit" class="pri">Empezar a leerlo</button></div>
+    <p id="n-estado" class="nota"></p>
+    <ul id="n-lista" class="lista"></ul>
+  </form>
+  <div id="recos" hidden style="display:flex;flex-direction:column;gap:10px">
+    <h3>Qué leer después</h3>
+    <p id="r-estado" class="nota"></p>
+    <ul id="r-lista" class="lista"></ul>
+    <div class="linea"><button id="r-pedir" type="button">Recomiéndame algo</button>
+      <label for="lang" class="nota">Idioma</label>
+      <select id="lang" style="padding:9px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit"><option value="spa">Español</option><option value="eng">Inglés</option><option value="any">Cualquiera</option></select></div>
+  </div>
+  <div id="leidos" hidden><h3>Leídos</h3><ul id="le-lista" class="lista"></ul></div>
+</section>
 <section id="tucielo">
   <h2>Tu cielo</h2>
   <p id="prox"></p>
@@ -158,6 +194,24 @@ main section{display:flex;flex-direction:column;gap:12px}
 .check{display:flex;align-items:center;gap:10px;font-size:15px}
 .check input{width:20px;height:20px;accent-color:var(--fire)}
 #sync{font-size:13px;color:var(--muted)}
+.ltit{font:800 24px/1.1 var(--display)}
+.lbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.lbar i{display:block;height:100%;width:0;background:var(--leer);border-radius:4px}
+.linea{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px}
+.linea input{width:86px;padding:9px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+#lectura button,#pag button{border:1.5px solid var(--ink);background:none;border-radius:10px;padding:10px 14px}
+#lectura button.pri,#pag button.pri{background:var(--ink);color:var(--night);border-color:var(--ink);font-weight:700}
+#nuevo{display:flex;flex-direction:column;gap:12px}
+.lista{list-style:none;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.lista li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.lista li span{min-width:0}
+.lista li small{display:block;color:var(--muted);font-size:13px}
+.lista li button{flex:none;font-size:14px;padding:8px 12px!important}
+#v-stars button{font-size:20px;padding:8px 13px!important}
+h3{margin:8px 0 0;font:800 17px/1.2 var(--display)}
+#pag{display:flex;flex-direction:column;gap:12px;align-items:center}
+#pag label{font:800 24px/1.1 var(--display)}
+#pag input{width:130px;text-align:center;font:800 28px/1 var(--display);padding:10px;border:1.5px solid rgba(255,255,255,.4);border-radius:12px;background:rgba(10,13,32,.6);color:var(--ink)}
 #login{display:flex;flex-direction:column;gap:12px}
 .botones{display:flex;gap:8px}
 #google{background:var(--ink);color:var(--night);border:0;border-radius:10px;padding:13px 16px;font-weight:700}
@@ -233,6 +287,8 @@ var run=lsGet('dm.run');
 if(run&&(!H[run.h]||!run.start||!run.day))run=null;
 var skip=0;
 var snd=lsGet('dm.snd')!==false;
+var books=(lsGet('dm.books')||[]).filter(function(b){return b&&b.id&&b.title});
+var askPage=false,LANG=lsGet('dm.lang')||'spa';
 
 /* ---------- fechas ---------- */
 function ds(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -275,6 +331,7 @@ function put(path,data){
   if(!sb||!uid)return;
   var q=path==='app/config'
     ?function(){return sb.from('dm_config').upsert({user_id:uid,data:JSON.parse(JSON.stringify(data)),t:data.t||0})}
+    :path.indexOf('books/')===0?function(){return sb.from('dm_books').upsert({id:data.id,user_id:uid,data:JSON.parse(JSON.stringify(data)),t:data.t||0})}
     :function(){return sb.from('dm_days').upsert({user_id:uid,date:data.date,leer:Math.round(data.leer),estudiar:Math.round(data.estudiar),mover:Math.round(data.mover),t:data.t||0},{onConflict:'user_id,date'})};
   chain=chain.then(q).then(function(r){setSync(r&&r.error?'err':'ok')},function(){setSync('err')});
 }
@@ -302,13 +359,94 @@ function nextToast(){var el=$('toast');if(!toasts.length){toastBusy=false;return
   toastBusy=true;el.textContent=toasts.shift();el.classList.add('on');
   setTimeout(function(){el.classList.remove('on');setTimeout(nextToast,400)},2600)}
 
+/* ---------- lectura: libro actual, progreso y recomendaciones ---------- */
+function saveBooks(){lsSet('dm.books',books)}
+function curBook(){return books.filter(function(b){return b.status==='reading'}).sort(function(a,b){return b.t-a.t})[0]||null}
+function bookLine(b){return b.title+(b.pages?' · p. '+(b.page||0)+' de '+b.pages:(b.page?' · p. '+b.page:''))}
+function touch(b){b.t=Date.now();saveBooks();put('books/'+b.id,b)}
+function uuid(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
+function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+var GENERIC=/^(fiction|ficcion|general|accessible book|protected daisy|in library|large type books|open library staff picks|literature|literatura|novela|novel|novels|books|libros|translations|history and criticism|criticism and interpretation|open syllabus project|long now manual for civilization)$|reading level|new york times|^nyt|award|juvenile|language materials|translations into|in fiction$|^fiction |^lang|imaginary|fictitious|character/;
+function cleanSubjects(a){var out=[],seen={};(a||[]).forEach(function(x){var k=norm(x);if(!k||k.length<3||k.length>40||GENERIC.test(k)||seen[k])return;seen[k]=1;out.push(k)});return out.slice(0,8)}
+function ol(params){return fetch('https://openlibrary.org/search.json?'+params+'&fields=key,title,author_name,first_publish_year,number_of_pages_median,subject,ratings_average,ratings_count').then(function(r){if(!r.ok)throw new Error('ol');return r.json()}).then(function(j){return j.docs||[]})}
+function li(main,small,btn,fn){var e=document.createElement('li'),s=document.createElement('span');s.textContent=main;
+  if(small){var m=document.createElement('small');m.textContent=small;s.appendChild(m)}e.appendChild(s);
+  if(btn){var b=document.createElement('button');b.type='button';b.textContent=btn;b.addEventListener('click',fn);e.appendChild(b)}return e}
+function startBook(o){
+  var b={id:uuid(),title:String(o.title).trim().slice(0,140),author:String(o.author||'').trim().slice(0,100),pages:Math.max(0,Math.round(+o.pages||0)),page:0,status:'reading',rating:null,subjects:cleanSubjects(o.subjects),ol:o.ol||'',started:today(),finished:'',t:0};
+  books.push(b);touch(b);chosen=null;$('nuevo').reset();$('n-lista').textContent='';$('n-estado').textContent='';$('r-lista').textContent='';$('r-estado').textContent='';renderAll(true);
+}
+var chosen=null;
+function renderBooks(){
+  var b=curBook(),pend=books.filter(function(x){return x.status==='done'&&x.rating==null}).sort(function(a,c){return c.t-a.t})[0]||null;
+  $('libro').hidden=!b;$('valorar').hidden=!!b||!pend;$('nuevo').hidden=!!b||!!pend;$('recos').hidden=!!b||!!pend;
+  if(b){$('l-tit').textContent=b.title;$('l-aut').textContent=b.author;
+    $('l-bar').style.width=(b.pages?Math.min(100,(b.page||0)/b.pages*100):0)+'%';
+    $('l-de').textContent=b.pages?'de '+b.pages+' ('+Math.round(Math.min(1,(b.page||0)/b.pages)*100)+' %)':'';
+    setVal('l-pag',b.page||0)}
+  if(pend&&!b)$('v-txt').textContent='¿Cuánto te gustó «'+pend.title+'»?';
+  var done=books.filter(function(x){return x.status==='done'}).sort(function(a,c){return c.t-a.t}),ul=$('le-lista');
+  $('leidos').hidden=!done.length;ul.textContent='';
+  done.forEach(function(x){ul.appendChild(li(x.title,(x.author?x.author+' · ':'')+(x.rating?'★'.repeat(x.rating):'sin valorar')))});
+  $('lang').value=LANG;
+}
+function setPage(b,v){v=Math.max(0,Math.round(v));if(b.pages)v=Math.min(v,b.pages);b.page=v;touch(b)}
+$('l-form').addEventListener('submit',function(e){e.preventDefault();var b=curBook(),v=parseFloat($('l-pag').value);if(!b||isNaN(v))return;$('l-pag').blur();setPage(b,v);renderAll(true)});
+$('pag').addEventListener('submit',function(e){e.preventDefault();var b=curBook(),v=parseFloat($('pag-n').value);if(b&&!isNaN(v))setPage(b,v);askPage=false;renderAll(true)});
+$('pag-no').addEventListener('click',function(){askPage=false;renderAll(true)});
+$('l-fin').addEventListener('click',function(){var b=curBook();if(!b)return;b.status='done';b.finished=today();b.rating=null;if(b.pages)b.page=b.pages;touch(b);askPage=false;renderAll(true)});
+$('l-dejar').addEventListener('click',function(){var b=curBook();if(!b)return;b.status='removed';touch(b);askPage=false;renderAll(true)});
+[1,2,3,4,5].forEach(function(n){var bt=document.createElement('button');bt.type='button';bt.textContent=n+' ★';bt.setAttribute('aria-label',n+' de 5');
+  bt.addEventListener('click',function(){var pend=books.filter(function(x){return x.status==='done'&&x.rating==null}).sort(function(a,c){return c.t-a.t})[0];if(!pend)return;
+    pend.rating=n;touch(pend);renderAll(true);
+    if(n>=4&&!(pend.subjects||[]).length){ol('title='+encodeURIComponent(pend.title)+(pend.author?'&author='+encodeURIComponent(pend.author):'')+'&limit=1').then(function(d){if(d[0]){pend.subjects=cleanSubjects(d[0].subject);touch(pend)}recommend()},recommend)}
+    else recommend();
+  });$('v-stars').appendChild(bt)});
+$('n-buscar').addEventListener('click',function(){
+  var t=$('n-tit').value.trim(),a=$('n-aut').value.trim(),ul=$('n-lista');if(!t){$('n-tit').focus();return}
+  ul.textContent='';$('n-estado').textContent='Buscando…';
+  ol('title='+encodeURIComponent(t)+(a?'&author='+encodeURIComponent(a):'')+'&limit=5').then(function(docs){
+    $('n-estado').textContent=docs.length?'Elige el tuyo:':'No lo encuentro. Rellena autor y páginas a mano.';
+    docs.forEach(function(d){var au=(d.author_name||[''])[0];
+      ul.appendChild(li(d.title||'',[au,d.first_publish_year,d.number_of_pages_median?d.number_of_pages_median+' págs.':''].filter(Boolean).join(' · '),'Este',function(){
+        chosen={subjects:d.subject||[],ol:d.key||'',title:d.title||''};$('n-tit').value=d.title||t;$('n-aut').value=au;if(d.number_of_pages_median)$('n-pag').value=d.number_of_pages_median;
+        ul.textContent='';$('n-estado').textContent='Revisa las páginas de tu edición y pulsa Empezar.'}))});
+  },function(){$('n-estado').textContent='No hay conexión con el catálogo. Rellénalo a mano.'});
+});
+$('nuevo').addEventListener('submit',function(e){e.preventDefault();var t=$('n-tit').value.trim();if(!t)return;
+  var c=chosen&&norm(chosen.title)===norm(t)?chosen:null;startBook({title:t,author:$('n-aut').value,pages:$('n-pag').value,subjects:c?c.subjects:[],ol:c?c.ol:''})});
+function tastes(){var w={};books.forEach(function(b){if(b.status==='done'&&b.rating>=4)(b.subjects||[]).forEach(function(s){w[s]=(w[s]||0)+(b.rating-3)})});
+  return Object.keys(w).sort(function(a,b){return w[b]-w[a]}).slice(0,3)}
+function recommend(){
+  var ts=tastes(),est=$('r-estado'),ul=$('r-lista');ul.textContent='';
+  if(!ts.length){est.textContent='Todavía no sé qué te gusta. Termina un libro, ponle 4 o 5 estrellas y te propongo los siguientes.';return}
+  est.textContent='Buscando…';
+  var lang=LANG==='any'?'':'&language='+LANG,fails=0;
+  Promise.all(ts.map(function(s){return ol('q='+encodeURIComponent('subject:"'+s+'"')+'&sort=rating&limit=25'+lang).catch(function(){fails++;return []})})).then(function(res){
+    var have={},pool={};books.forEach(function(b){have[norm(b.title)]=1});
+    res.forEach(function(docs,i){docs.forEach(function(d){var k=norm(d.title);if(!k||have[k])return;if(d.ratings_count!=null&&d.ratings_count<5)return;
+      var p=pool[k]||(pool[k]={d:d,why:[],score:0});p.why.push(ts[i]);p.score+=2+(d.ratings_average||3)/5+Math.min(1,(d.ratings_count||0)/200)})});
+    var out=[],per={};Object.keys(pool).map(function(k){return pool[k]}).sort(function(a,b){return b.score-a.score}).forEach(function(p){
+      var a=(p.d.author_name||[''])[0];per[a]=(per[a]||0)+1;if(per[a]<=1&&out.length<5)out.push(p)});
+    if(!out.length){est.textContent=fails===ts.length?'No hay conexión con el catálogo. Prueba más tarde.':'No encuentro nada con tus temas ('+ts.join(', ')+'). Prueba con otro idioma.';return}
+    est.textContent='Por lo que te ha gustado: '+ts.join(', ')+'.';
+    out.forEach(function(p){var d=p.d,au=(d.author_name||[''])[0];
+      ul.appendChild(li(d.title,[au,d.first_publish_year,'por: '+p.why.join(', ')].filter(Boolean).join(' · '),'Leer este',function(){
+        startBook({title:d.title,author:au,pages:d.number_of_pages_median,subjects:d.subject,ol:d.key})}))});
+  });
+}
+$('r-pedir').addEventListener('click',recommend);
+$('lang').addEventListener('change',function(){LANG=$('lang').value;lsSet('dm.lang',LANG);recommend()});
+
 /* ---------- tarjeta principal ---------- */
 var slotEls={};
 ORDER.forEach(function(h){var li=document.createElement('li');li.className='h-'+h;var s=document.createElement('span');s.textContent='★';s.setAttribute('aria-hidden','true');
   var tx=document.createElement('div');li.appendChild(s);li.appendChild(tx);$('slots').appendChild(li);slotEls[h]={li:li,tx:tx}});
 function renderNow(){
-  var card=$('ahora'),t=today();
+  var card=$('ahora'),t=today(),bk=curBook();
   var timer=!!run;
+  var ask=askPage&&!run&&!!bk;$('pag').hidden=!ask;$('sub').hidden=true;
+  if(ask){$('reloj').hidden=true;$('barra').hidden=true;$('titular').hidden=true;$('eyebrow').hidden=true;$('ir').hidden=true;$('otra').hidden=true;return}
   $('reloj').hidden=!timer;$('barra').hidden=!timer;$('titular').hidden=timer;$('eyebrow').hidden=!timer;
   $('ir').classList.toggle('parar',timer);
   ORDER.forEach(function(h){var s=st(t,h);slotEls[h].li.className='h-'+h+' s'+s;slotEls[h].tx.textContent=H[h].n+' '+mins(secs(t,h))+'/'+cfg[h].goal});
@@ -323,6 +461,7 @@ function renderNow(){
       tot<goal?'La estrella ya está arriba. Si sigues hasta '+cfg[h].goal+' min, brilla más. Llevas '+mins(tot)+'.':
       'Meta cumplida: '+mins(tot)+' min. Tu estrella brilla al máximo.';
     $('ir').textContent='Parar';$('ir').hidden=false;$('otra').hidden=true;
+    if(h==='leer'&&bk){$('sub').textContent=bookLine(bk);$('sub').hidden=false}
     return;
   }
   var p=pick();
@@ -348,6 +487,7 @@ function renderNow(){
     $('ir').textContent='Seguir';
   }
   $('otra').hidden=p.options<2;
+  if(h2==='leer'&&bk){$('sub').textContent=bookLine(bk);$('sub').hidden=false}
 }
 $('ir').addEventListener('click',function(){
   armAudio();
@@ -355,6 +495,7 @@ $('ir').addEventListener('click',function(){
     var e=elapsed(),d=run.day,h=run.h,base=stored(d,h);
     run=null;lsDel('dm.run');skip=0;
     if(e>=5)setDay(d,h,base+e);
+    if(e>=5&&h==='leer'&&curBook()){askPage=true;$('pag-n').value=curBook().page||''}
     renderAll();return;
   }
   var p=pick();if(!p)return;
@@ -466,7 +607,7 @@ $('form').addEventListener('change',function(ev){
 });
 
 function renderAll(silent){
-  renderNow();renderToday();renderWeek();renderSky();checkRewards(silent);
+  renderNow();renderToday();renderWeek();renderSky();renderBooks();checkRewards(silent);
 }
 
 /* ---------- reloj ---------- */
@@ -584,8 +725,12 @@ window.addEventListener('resize',size);
 function sync(){
   if(!sb||!uid)return;
   setSync('wait');
-  Promise.all([sb.from('dm_config').select('data,t').maybeSingle(),sb.from('dm_days').select('date,leer,estudiar,mover,t').order('date',{ascending:false}).limit(1000)]).then(function(res){
+  Promise.all([sb.from('dm_config').select('data,t').maybeSingle(),sb.from('dm_days').select('date,leer,estudiar,mover,t').order('date',{ascending:false}).limit(1000),sb.from('dm_books').select('id,data,t').limit(1000)]).then(function(res){
     if(res[0].error||res[1].error){setSync('err');return}
+    var pushBooks=[];
+    if(!res[2].error){var byId={};books.forEach(function(b){byId[b.id]=b});var rs={};
+      (res[2].data||[]).forEach(function(row){var r=row.data;if(!r||!r.title)return;r.id=row.id;r.t=+row.t||0;rs[r.id]=1;var l=byId[r.id];if(!l)books.push(r);else if(r.t>l.t)books[books.indexOf(l)]=r;else if(l.t>r.t)pushBooks.push(l)});
+      books.forEach(function(b){if(!rs[b.id])pushBooks.push(b)});saveBooks()}
     var rc=res[0].data,pushCfg=false,pushDays=[],seen={},rows=res[1].data||[],oldest='9999';
     if(rc){var n=normCfg(Object.assign({},rc.data,{t:+rc.t||0}));if(n.t>cfg.t)cfg=n;else if(cfg.t>n.t)pushCfg=true}else if(cfg.t>0)pushCfg=true;
     rows.forEach(function(row){var r=normDay({date:row.date,t:+row.t||0,leer:row.leer,estudiar:row.estudiar,mover:row.mover},row.date);if(!r)return;
@@ -594,6 +739,7 @@ function sync(){
     saveLocal();setSync('ok');
     if(pushCfg)put('app/config',cfg);
     pushDays.forEach(function(k){put('days/'+k,days[k])});
+    pushBooks.forEach(function(b){put('books/'+b.id,b)});
     fillSettings();renderAll(true);lastKey=stateKey();
   },function(){setSync('err')});
 }
