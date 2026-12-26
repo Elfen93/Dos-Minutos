@@ -1,6 +1,6 @@
 // Sirve la app (carpeta public) y un pasarela mínima /px para leer catálogos abiertos
 // y descargar EPUB de dominio público sin problemas de CORS. Solo admite estos sitios.
-const HOSTS = /(^|\.)(gutenberg\.org|gutendex\.com|archive\.org|openlibrary\.org)$/;
+const HOSTS = /(^|\.)(gutenberg\.org|archive\.org|openlibrary\.org)$/;
 
 export default {
   async fetch(request, env) {

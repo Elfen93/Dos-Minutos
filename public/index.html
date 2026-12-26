@@ -389,7 +389,14 @@ function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\
 var GENERIC=/^(fiction|ficcion|general|accessible book|protected daisy|in library|large type books|open library staff picks|literature|literatura|novela|novel|novels|books|libros|translations|history and criticism|criticism and interpretation|open syllabus project|long now manual for civilization)$|reading level|new york times|^nyt|award|juvenile|language materials|translations into|in fiction$|^fiction |^lang|imaginary|fictitious|character/;
 function cleanSubjects(a){var out=[],seen={};(a||[]).forEach(function(x){var k=norm(x);if(!k||k.length<3||k.length>40||GENERIC.test(k)||seen[k])return;seen[k]=1;out.push(k)});return out.slice(0,8)}
 function px(u){return '/px?u='+encodeURIComponent(u)}
-function getR(u){return fetch(px(u)).then(function(r){if(!r.ok)throw new Error('px');return r}).catch(function(){return fetch(u).then(function(r){if(!r.ok)throw new Error('net');return r})})}
+function fetchT(u,ms){var c=window.AbortController?new AbortController():null,k=c&&setTimeout(function(){c.abort()},ms);return fetch(u,c?{signal:c.signal}:{}).then(function(r){if(k)clearTimeout(k);return r},function(e){if(k)clearTimeout(k);throw e})}
+function getR(u,ms){ms=ms||15000;return fetchT(px(u),ms).then(function(r){if(!r.ok)throw new Error('px');return r}).catch(function(){return fetchT(u,ms).then(function(r){if(!r.ok)throw new Error('net');return r})})}
+function gutenberg(q){return getR('https://www.gutenberg.org/ebooks/search.opds/?query='+encodeURIComponent(q)).then(function(r){return r.text()}).then(function(x){
+  var d=new DOMParser().parseFromString(x,'application/xml'),out=[];
+  Array.prototype.forEach.call(d.getElementsByTagName('entry'),function(e){var g=function(n){var t=e.getElementsByTagName(n)[0];return t?(t.textContent||'').trim():''};
+    var m=/\/ebooks\/(\d+)\.opds/.exec(g('id'));if(!m)return;var t=g('title'),lm=/\s*\(([^()]+)\)$/.exec(t);
+    out.push({id:m[1],title:lm?t.slice(0,lm.index):t,lang:lm?lm[1]:'',author:g('content').slice(0,100)})});
+  return out})}
 function getJ(u){return getR(u).then(function(r){return r.json()})}
 function ol(params){return getJ('https://openlibrary.org/search.json?'+params+'&fields=key,title,author_name,first_publish_year,number_of_pages_median,subject,ratings_average,ratings_count,ia,ebook_access,language').then(function(j){return j.docs||[]})}
 function li(main,small,btn,fn,href){var e=document.createElement('li'),s=document.createElement('span');s.textContent=main;
@@ -437,18 +444,19 @@ var LANGS={es:'español',en:'inglés',fr:'francés',de:'alemán',it:'italiano',p
 function langs(a){return (a||[]).slice(0,3).map(function(x){return LANGS[x]||x}).join(', ')}
 $('n-buscar').addEventListener('click',function(){
   var t=$('n-tit').value.trim(),a=$('n-aut').value.trim(),ul=$('n-lista'),q=(t+' '+a).trim();if(!t){$('n-tit').focus();return}
-  ul.textContent='';$('n-estado').textContent='Buscando en Gutenberg, Internet Archive y Open Library…';
+  ul.textContent='';$('n-estado').textContent='Buscando en Gutenberg, Internet Archive y Open Library…';var bq=this;bq.disabled=true;
   Promise.all([
-    getJ('https://gutendex.com/books?search='+encodeURIComponent(q)).then(function(j){return j.results||[]}).catch(function(){return null}),
+    gutenberg(q).catch(function(){return null}),
     ol('q='+encodeURIComponent(q)+'&limit=30').catch(function(){return null})
   ]).then(function(res){
+    bq.disabled=false;
     var pg=res[0]||[],docs=res[1]||[],aqui=[],presta=[],resto=[],seen={};
-    pg.slice(0,10).forEach(function(g){var f=g.formats||{},u=f['application/epub+zip'];if(!u||!g.title)return;var au=((g.authors||[])[0]||{}).name||'';seen[norm(g.title)]=1;
-      aqui.push(li(g.title,[au,langs(g.languages),'Gutenberg'].filter(Boolean).join(' · '),'Leer aquí',function(){fetchAndRead(startBook({title:g.title,author:au,subjects:g.subjects,src:{k:'pg',url:u}}))}))});
+    pg.slice(0,12).forEach(function(g){if(!g.title)return;seen[norm(g.title)]=1;
+      aqui.push(li(g.title,[g.author,g.lang,'Gutenberg'].filter(Boolean).join(' · '),'Leer aquí',function(){fetchAndRead(startBook({title:g.title,author:g.author,src:{k:'pg',url:'https://www.gutenberg.org/ebooks/'+g.id+'.epub3.images'}}))}))});
     docs.forEach(function(d){if(!d.title)return;var au=(d.author_name||[''])[0],info=[au,d.first_publish_year,langs(d.language)].filter(Boolean).join(' · '),ia=(d.ia||[])[0];
       var apuntar=function(){startBook({title:d.title,author:au,pages:d.number_of_pages_median,subjects:d.subject,ol:d.key})};
-      if(d.ebook_access==='public'&&ia&&/^[\w.\-]+$/.test(ia)){if(seen[norm(d.title)]||aqui.length>=16)return;seen[norm(d.title)]=1;
-        aqui.push(li(d.title,info+' · Internet Archive (escaneado)','Leer aquí',function(){fetchAndRead(startBook({title:d.title,author:au,pages:d.number_of_pages_median,subjects:d.subject,ol:d.key,src:{k:'ia',url:'https://archive.org/download/'+ia+'/'+ia+'.epub'}}))}))}
+      if(d.ebook_access==='public'&&ia&&/^[\w.\-]+$/.test(ia)){if(seen[norm(d.title)]||aqui.length>=18)return;seen[norm(d.title)]=1;
+        aqui.push(li(d.title,info+' · Internet Archive (escaneado, descarga lenta)','Leer aquí',function(){fetchAndRead(startBook({title:d.title,author:au,pages:d.number_of_pages_median,subjects:d.subject,ol:d.key,src:{k:'ia',url:'https://archive.org/download/'+ia+'/'+ia+'.epub'}}))}))}
       else if(d.ebook_access==='borrowable'){if(presta.length<8)presta.push(li(d.title,info,'Apuntar',apuntar,'https://openlibrary.org'+(d.key||'')))}
       else if(resto.length<8)resto.push(li(d.title,info,'Apuntar',apuntar))});
     if(aqui.length){ul.appendChild(gh('Para leer aquí, gratis'));aqui.forEach(function(x){ul.appendChild(x)})}
@@ -497,7 +505,7 @@ function readFile(f){return new Promise(function(res,rej){var r=new FileReader()
 function startLeer(){if(!run){armAudio();run={h:'leer',start:Date.now(),day:today()};lsSet('dm.run',run)}}
 function fetchAndRead(b){
   if(!b||!b.src)return;$('l-msg').textContent='Descargando el libro…';
-  getR(b.src.url).then(function(r){return r.arrayBuffer()}).then(function(buf){if(buf.byteLength<2000)throw new Error('vacio');return filePut(b.id,buf)}).then(function(){$('l-msg').textContent='';startLeer();openReader(b)},
+  getR(b.src.url,120000).then(function(r){return r.arrayBuffer()}).then(function(buf){if(buf.byteLength<2000)throw new Error('vacio');return filePut(b.id,buf)}).then(function(){$('l-msg').textContent='';startLeer();openReader(b)},
     function(){$('l-msg').textContent='No se pudo descargar esta edición. Pulsa Dejarlo y prueba con otro resultado.';renderAll(true)});
 }
 function lecInfo(){if(!rd)return;var b=rd.b;$('lec-info').textContent=(b.pct!=null?Math.round(b.pct)+' %':'')+(run&&run.h==='leer'?'  ·  '+fmt(elapsed())+(st(run.day,'leer')>0?' ★':''):'')}
